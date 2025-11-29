@@ -1,125 +1,242 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
+import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 import { Link, useLocation } from 'wouter';
-import { Button } from '@/components/ui/button';
+import { Menu, X, ChevronLeft, Home, Calculator, Building, Calendar, Workflow, FileText, Wand2, Users, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { 
-  Hammer, 
-  Home, 
-  FileText, 
-  Wand2, 
-  User,
-  Users,
-  Settings, 
-  Bell,
-  Upload,
-  Calendar,
-  Building,
-  Calculator,
-  Workflow,
-  UserCircle
-} from 'lucide-react';
-import AccountDialog from './AccountDialog';
 
 export default function Sidebar() {
-  const [collapsed, setCollapsed] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [location] = useLocation();
+  const dragX = useMotionValue(0);
+  const dragOpacity = useTransform(dragX, [-200, 0], [0, 1]);
 
   const menuItems = [
-    { icon: Home, label: 'Vue d\'ensemble', path: '/dashboard', active: location === '/dashboard' },
-    { icon: Calculator, label: 'Estimation automatique', path: '/dashboard/estimation', active: location === '/dashboard/estimation' },
-    { icon: Building, label: 'Mes Chantiers', path: '/dashboard/projects', active: location === '/dashboard/projects' },
-    { icon: Calendar, label: 'Planning', path: '/dashboard/planning', active: location === '/dashboard/planning' },
-    { icon: Workflow, label: 'CRM Pipeline', path: '/dashboard/crm', active: location === '/dashboard/crm' },
-    { icon: FileText, label: 'Générateur de Devis', path: '/dashboard/quotes', active: location === '/dashboard/quotes' },
-    { icon: Wand2, label: 'Visualisation IA', path: '/dashboard/ai-visualization', active: location === '/dashboard/ai-visualization' },
-    { icon: Users, label: 'Équipe', path: '/dashboard/team', active: location === '/dashboard/team' },
-    { icon: User, label: 'Clients', path: '/dashboard/clients', active: location === '/dashboard/clients' },
+    { icon: Home, label: 'Vue d\'ensemble', path: '/dashboard' },
+    { icon: Calculator, label: 'Estimation automatique', path: '/dashboard/estimation' },
+    { icon: Building, label: 'Mes Chantiers', path: '/dashboard/projects' },
+    { icon: Calendar, label: 'Planning', path: '/dashboard/planning' },
+    { icon: Workflow, label: 'CRM Pipeline', path: '/dashboard/crm' },
+    { icon: FileText, label: 'Générateur de Devis', path: '/dashboard/quotes' },
+    { icon: Wand2, label: 'Visualisation IA', path: '/dashboard/ai-visualization' },
+    { icon: Users, label: 'Équipe', path: '/dashboard/team' },
+    { icon: User, label: 'Clients', path: '/dashboard/clients' },
   ];
 
-  const quickActions = [
-    { icon: FileText, label: 'Nouveau Devis', action: () => console.log('New quote') },
-    { icon: Wand2, label: 'Visualiser Projet', action: () => console.log('Visualize project') },
-    { icon: Building, label: 'Ajouter Chantier', action: () => console.log('Add project') },
-  ];
+
+  const handleDragEnd = (event: any, info: any) => {
+    if (info.offset.x < -100) {
+      setIsOpen(false);
+    }
+    dragX.set(0);
+  };
+
+  const menuVariants = {
+    closed: {
+      x: '-100%',
+      transition: {
+        type: 'spring',
+        stiffness: 200,
+        damping: 30,
+        mass: 0.8,
+      },
+    },
+    open: {
+      x: 0,
+      transition: {
+        type: 'spring',
+        stiffness: 200,
+        damping: 30,
+        mass: 0.8,
+      },
+    },
+  };
+
+  const itemVariants = {
+    closed: { x: -50, opacity: 0 },
+    open: (i: number) => ({
+      x: 0,
+      opacity: 1,
+      transition: {
+        delay: 0.1 + i * 0.08,
+        type: 'spring',
+        stiffness: 250,
+        damping: 25,
+      },
+    }),
+  };
+
+  const overlayVariants = {
+    closed: { 
+      opacity: 0,
+      transition: {
+        duration: 0.3,
+      },
+    },
+    open: { 
+      opacity: 1,
+      transition: {
+        duration: 0.4,
+      },
+    },
+  };
+
 
   return (
-    <div className={cn(
-      "fixed left-0 top-0 h-screen bg-black/20 backdrop-blur-xl border-r border-white/10 transition-all duration-300 flex flex-col z-50 rounded-r-3xl",
-      collapsed ? "w-16" : "w-64"
-    )}>
-      {/* Header */}
-      <div className="p-4 border-b border-white/10">
-        <div className="flex flex-col">
-          <span className="font-semibold text-white">PLANCHAIS</span>
-          <span className="text-xs text-white/70 italic">Construire pour durer</span>
-        </div>
-      </div>
+    <>
+      {/* Menu Button - Always visible */}
+      <motion.button
+        whileHover={{ scale: 1.1 }}
+        whileTap={{ scale: 0.95 }}
+        onClick={() => setIsOpen(!isOpen)}
+        className="fixed top-6 left-6 z-50 p-3 rounded-xl transition-colors shadow-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700"
+      >
+        {isOpen ? <X size={24} /> : <Menu size={24} />}
+      </motion.button>
 
-      {/* Navigation */}
-      <nav className="flex-1 p-4 space-y-2">
-        {!collapsed && (
-          <div className="text-xs font-medium text-white/60 uppercase tracking-wide mb-4">
-            Navigation
-          </div>
+      {/* Overlay */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            variants={overlayVariants}
+            initial="closed"
+            animate="open"
+            exit="closed"
+            onClick={() => setIsOpen(false)}
+            className="fixed inset-0 bg-black bg-opacity-50 z-30"
+          />
         )}
-        
-        {menuItems.map((item) => (
-          <Link key={item.path} href={item.path}>
-            <Button
-              variant="ghost"
-              className={cn(
-                "w-full justify-start gap-3 h-10 text-white",
-                collapsed && "justify-center",
-                item.active && "bg-white/20 backdrop-blur-md border border-white/10 text-white hover:bg-white/30",
-                !item.active && "hover:bg-white/10"
-              )}
-              data-testid={`nav-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
-            >
-              <item.icon className="h-4 w-4" />
-              {!collapsed && <span>{item.label}</span>}
-            </Button>
-          </Link>
-        ))}
+      </AnimatePresence>
 
-        {!collapsed && (
-          <>
-            <div className="text-xs font-medium text-white/60 uppercase tracking-wide mt-8 mb-4">
-              Actions Rapides
-            </div>
-            
-            {quickActions.map((action, index) => (
-              <Button
-                key={index}
-                variant="outline"
-                size="sm"
-                className="w-full justify-start gap-3 h-9 text-white border-white/20 hover:bg-white/10"
-                onClick={action.action}
-                data-testid={`quick-${action.label.toLowerCase().replace(/\s+/g, '-')}`}
-              >
-                <action.icon className="h-4 w-4" />
-                <span>{action.label}</span>
-              </Button>
-            ))}
-          </>
-        )}
-      </nav>
+      {/* Side Menu */}
+      <motion.nav
+        variants={menuVariants}
+        initial="closed"
+        animate={isOpen ? 'open' : 'closed'}
+        drag="x"
+        dragConstraints={{ left: -320, right: 0 }}
+        dragElastic={0.2}
+        onDragEnd={handleDragEnd}
+        style={{ x: dragX }}
+        className="fixed top-0 left-0 h-full w-80 z-40 shadow-2xl bg-white dark:bg-gray-800 flex flex-col rounded-r-3xl"
+      >
+        {/* Drag Indicator */}
+        <motion.div
+          style={{ opacity: dragOpacity }}
+          className="absolute top-1/2 right-4 -translate-y-1/2 pointer-events-none z-10"
+        >
+          <ChevronLeft 
+            size={32} 
+            className="text-gray-400 dark:text-gray-600"
+          />
+        </motion.div>
 
-      {/* Account Button at the bottom */}
-      <div className="p-4 border-t border-white/10 mt-auto">
-        <AccountDialog>
-          <Button
-            variant="ghost"
-            className={cn(
-              "w-full justify-start gap-3 h-10 text-white",
-              collapsed && "justify-center",
-              "hover:bg-white/10"
-            )}
+        {/* Content */}
+        <div className="flex-1 overflow-hidden p-8 pt-20">
+          {/* Header */}
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15, type: 'spring', stiffness: 200 }}
+            className="mb-4"
           >
-            <UserCircle className="h-4 w-4" />
-            {!collapsed && <span>Compte</span>}
-          </Button>
-        </AccountDialog>
-      </div>
-    </div>
+            <h2 className="text-3xl font-bold mb-2 text-gray-900 dark:text-white">
+              Aos Renov
+            </h2>
+            <p className="text-sm mb-2 text-gray-600 dark:text-gray-400">
+              Construire pour durer
+            </p>
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: 80 }}
+              transition={{ delay: 0.3, duration: 0.6, ease: 'easeOut' }}
+              className="h-1 rounded bg-violet-600 dark:bg-violet-500"
+            />
+          </motion.div>
+
+          {/* Navigation Items */}
+          <div className="mb-8">
+            <p className="text-xs font-medium uppercase tracking-wide mb-4 text-gray-500 dark:text-gray-400">
+              Navigation
+            </p>
+            <ul className="space-y-1.5">
+              {menuItems.map((item, i) => {
+                // Pour "Vue d'ensemble", on vérifie exactement le chemin
+                // Pour les autres, on vérifie si le chemin commence par le chemin de l'item
+                const isActive = item.path === '/dashboard' 
+                  ? location === '/dashboard' 
+                  : location === item.path || location.startsWith(item.path + '/');
+                return (
+                  <motion.li
+                    key={item.path}
+                    custom={i}
+                    variants={itemVariants}
+                    initial="closed"
+                    animate={isOpen ? 'open' : 'closed'}
+                  >
+                    <Link href={item.path} onClick={() => setIsOpen(false)}>
+                      <div
+                        className={cn(
+                          "flex items-center space-x-3 p-2.5 rounded-lg transition-all cursor-pointer group",
+                          isActive
+                            ? 'bg-violet-50 dark:bg-violet-500/20 text-violet-600 dark:text-violet-400'
+                            : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200'
+                        )}
+                      >
+                        <motion.div
+                          whileHover={{ scale: 1.1, rotate: 5 }}
+                          whileTap={{ scale: 0.95 }}
+                          className={cn(
+                            "p-1.5 rounded-md transition-all duration-300",
+                            isActive
+                              ? 'bg-violet-500 text-white'
+                              : 'bg-gray-200 dark:bg-gray-700 group-hover:bg-violet-500 group-hover:text-white'
+                          )}
+                        >
+                          <item.icon size={16} />
+                        </motion.div>
+                        <span className="text-sm font-medium">{item.label}</span>
+                      </div>
+                    </Link>
+                  </motion.li>
+                );
+              })}
+            </ul>
+          </div>
+
+        </div>
+      </motion.nav>
+
+      {/* Grid Background - Only visible when menu is open */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 pointer-events-none z-20"
+          >
+            <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <pattern
+                  id="grid"
+                  width="40"
+                  height="40"
+                  patternUnits="userSpaceOnUse"
+                >
+                  <path
+                    d="M 40 0 L 0 0 0 40"
+                    fill="none"
+                    stroke="rgba(0,0,0,0.05)"
+                    className="dark:stroke-white/5"
+                    strokeWidth="1"
+                  />
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#grid)" />
+            </svg>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

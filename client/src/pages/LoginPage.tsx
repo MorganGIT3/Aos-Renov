@@ -1,19 +1,17 @@
-import { MeshGradient } from "@paper-design/shaders-react"
 import { useEffect, useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { useLocation } from "wouter"
-import { Users, User, Key, Settings } from "lucide-react"
+import { Users, Key, Settings } from "lucide-react"
 import { fetchTeamMembers, verifyTeamMemberCode, verifyAdminCode, type TeamMember } from "@/lib/supabase"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { useAuth } from "@/context/AuthContext"
+import { motion } from "framer-motion"
 
 export default function LoginPage() {
   const { user, loading: authLoading } = useAuth()
-  const [dimensions, setDimensions] = useState({ width: 1920, height: 1080 })
-  const [mounted, setMounted] = useState(false)
   const [code, setCode] = useState("")
   const [loginMode, setLoginMode] = useState<'admin' | 'team'>('admin')
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
@@ -21,20 +19,6 @@ export default function LoginPage() {
   const [isAdminCodeDialogOpen, setIsAdminCodeDialogOpen] = useState(false)
   const [newAdminCode, setNewAdminCode] = useState("")
   const [, setLocation] = useLocation()
-
-  const colors = ["#72b9bb", "#b5d9d9", "#ffd1bd", "#ffebe0", "#8cc5b8", "#dbf4a4"]
-
-  useEffect(() => {
-    setMounted(true)
-    const update = () =>
-      setDimensions({
-        width: window.innerWidth,
-        height: window.innerHeight,
-      })
-    update()
-    window.addEventListener("resize", update)
-    return () => window.removeEventListener("resize", update)
-  }, [])
 
   useEffect(() => {
     // Rediriger vers /auth si l'utilisateur n'est pas connecté
@@ -80,7 +64,7 @@ export default function LoginPage() {
       const isValid = await verifyAdminCode(code.trim())
       if (isValid) {
         localStorage.setItem('userType', 'admin')
-        setLocation("/dashboard")
+        setLocation("/loading")
       } else {
         alert("Code admin invalide")
       }
@@ -110,32 +94,18 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="relative w-full min-h-screen overflow-hidden bg-background flex items-center justify-center">
-      <div className="fixed inset-0 w-screen h-screen">
-        {mounted && (
-          <>
-            <MeshGradient
-              width={dimensions.width}
-              height={dimensions.height}
-              colors={colors}
-              distortion={0.8}
-              swirl={0.6}
-              grainMixer={0}
-              grainOverlay={0}
-              speed={0.42}
-              offsetX={0.08}
-            />
-            <div className="absolute inset-0 pointer-events-none bg-white/20 dark:bg-black/25" />
-          </>
-        )}
-      </div>
-
-      <div className="relative z-10 max-w-md mx-auto px-6 w-full">
-        <div className="bg-white/10 dark:bg-black/20 backdrop-blur-lg rounded-2xl border border-white/20 p-8 shadow-2xl">
+    <div className="relative w-full min-h-screen overflow-hidden">
+      <div className="relative z-10 flex items-center justify-center min-h-screen p-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full max-w-md bg-black/20 backdrop-blur-xl rounded-3xl border border-white/10 p-8 shadow-2xl text-white"
+        >
           <div className="mb-8">
-            <div className="flex items-center justify-between mb-2 relative">
+            <div className="flex items-center justify-between mb-4 relative">
               <div className="flex-1"></div>
-              <h1 className="text-3xl font-bold text-white flex-1 text-center absolute left-0 right-0">
+              <h1 className="text-3xl font-light tracking-tight text-white flex-1 text-center absolute left-0 right-0">
                 Connexion
               </h1>
               {loginMode === 'admin' && (
@@ -144,26 +114,26 @@ export default function LoginPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-white/70 hover:text-white hover:bg-white/10 p-2 h-8 w-8 ml-auto"
+                      className="text-white/70 hover:text-white hover:bg-white/10 p-2 h-8 w-8 ml-auto rounded-lg"
                       title="Gérer le code admin"
                     >
                       <Settings className="h-4 w-4" />
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="bg-black/20 backdrop-blur-xl border border-white/10 text-white rounded-2xl">
+                  <DialogContent className="bg-black/20 backdrop-blur-xl border border-white/10 rounded-2xl text-white">
                     <DialogHeader>
                       <DialogTitle className="text-white">Gérer le Code Admin</DialogTitle>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
                       <div className="space-y-2">
-                        <Label htmlFor="admin-code" className="text-white">Nouveau Code Admin</Label>
+                        <Label htmlFor="admin-code" className="text-white/70">Nouveau Code Admin</Label>
                         <Input
                           id="admin-code"
                           type="text"
                           value={newAdminCode}
                           onChange={(e) => setNewAdminCode(e.target.value)}
                           placeholder="Entrez le nouveau code"
-                          className="bg-black/20 border-white/10 text-white font-mono"
+                          className="bg-black/20 border-white/20 text-white placeholder:text-white/50 font-mono"
                           maxLength={20}
                         />
                         <p className="text-xs text-white/60">
@@ -172,10 +142,10 @@ export default function LoginPage() {
                       </div>
                     </div>
                     <DialogFooter>
-                      <Button variant="outline" onClick={() => setIsAdminCodeDialogOpen(false)} className="text-white border-white/20 hover:bg-white/10">
+                      <Button variant="outline" onClick={() => setIsAdminCodeDialogOpen(false)} className="border-white/20 text-white hover:bg-white/10">
                         Annuler
                       </Button>
-                      <Button onClick={handleUpdateAdminCode}>
+                      <Button onClick={handleUpdateAdminCode} className="bg-violet-500 hover:bg-violet-600 text-white">
                         {newAdminCode ? "Modifier" : "Créer"} le Code
                       </Button>
                     </DialogFooter>
@@ -190,6 +160,30 @@ export default function LoginPage() {
             </p>
           </div>
 
+          {/* Toggle Admin/Team */}
+          <div className="flex gap-2 mb-6">
+            <Button
+              type="button"
+              variant={loginMode === 'admin' ? 'default' : 'outline'}
+              onClick={() => setLoginMode('admin')}
+              className={`flex-1 ${loginMode === 'admin' 
+                ? 'bg-violet-500 text-white' 
+                : 'bg-transparent border-white/20 text-white hover:bg-white/10'}`}
+            >
+              Admin
+            </Button>
+            <Button
+              type="button"
+              variant={loginMode === 'team' ? 'default' : 'outline'}
+              onClick={() => setLoginMode('team')}
+              className={`flex-1 ${loginMode === 'team' 
+                ? 'bg-violet-500 text-white' 
+                : 'bg-transparent border-white/20 text-white hover:bg-white/10'}`}
+            >
+              <Users className="h-4 w-4 mr-2" />
+              Équipe
+            </Button>
+          </div>
 
           {loginMode === 'team' ? (
             <div className="space-y-4">
@@ -201,18 +195,18 @@ export default function LoginPage() {
                   {teamMembers.map((member) => (
                     <Card
                       key={member.id}
-                      className="bg-white/10 border-white/20 text-white cursor-pointer hover:bg-white/20 transition-colors"
+                      className="bg-black/20 backdrop-blur-sm border-white/10 cursor-pointer hover:bg-white/10 transition-colors"
                       onClick={() => setCode(member.login_code)}
                     >
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between">
                           <div>
-                            <p className="font-medium">{member.name}</p>
+                            <p className="font-medium text-white">{member.name}</p>
                             <p className="text-sm text-white/70">{member.role}</p>
                           </div>
                           <div className="flex items-center gap-2">
                             <Key className="h-4 w-4 text-white/70" />
-                            <span className="font-mono text-sm">{member.login_code}</span>
+                            <span className="font-mono text-sm text-white">{member.login_code}</span>
                           </div>
                         </div>
                       </CardContent>
@@ -233,14 +227,14 @@ export default function LoginPage() {
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="Ou entrez votre code"
-                    className="w-full bg-white/10 border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20 h-12 text-center text-lg tracking-widest font-mono"
+                    className="w-full bg-black/20 border-white/20 text-white placeholder:text-white/50 focus:border-violet-400 focus:ring-violet-400/20 h-12 text-center text-lg tracking-widest font-mono"
                     maxLength={10}
                   />
                 </div>
 
                 <Button
                   type="submit"
-                  className="w-full bg-[rgba(63,63,63,1)] border-4 border-card text-white hover:bg-[rgba(63,63,63,0.9)] transition-colors h-12 text-base font-semibold"
+                  className="w-full bg-violet-500 hover:bg-violet-600 text-white transition-colors h-12 text-base font-medium rounded-2xl"
                 >
                   Se connecter
                 </Button>
@@ -254,21 +248,21 @@ export default function LoginPage() {
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="Entrez votre code"
-                  className="w-full bg-white/10 border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20 h-12 text-center text-lg tracking-widest font-mono"
+                  className="w-full bg-black/40 backdrop-blur-md border-white/20 text-white placeholder:text-white/50 focus:border-violet-400 focus:ring-violet-400/20 h-12 text-center text-lg tracking-widest font-mono"
                   maxLength={10}
                 />
               </div>
 
               <Button
                 type="submit"
-                className="w-full bg-[rgba(63,63,63,1)] border-4 border-card text-white hover:bg-[rgba(63,63,63,0.9)] transition-colors h-12 text-base font-semibold"
+                className="w-full bg-violet-500 hover:bg-violet-600 text-white transition-colors h-12 text-base font-medium rounded-2xl"
               >
                 Se connecter
               </Button>
             </form>
           )}
-        </div>
+        </motion.div>
       </div>
-    </section>
+    </div>
   )
 }

@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { motion } from 'framer-motion';
 import { 
   FileText, 
   Plus, 
@@ -78,60 +79,64 @@ export default function QuotesPage() {
   };
 
   const subtotal = items.reduce((sum, item) => sum + item.total, 0);
-  const tva = subtotal * 0.2; // 20% TVA
+  const tva = subtotal * 0.2;
   const total = subtotal + tva;
 
   const generateQuote = () => {
-    // TODO: Implement PDF generation or API call
     console.log('Generating quote...', { clientInfo, projectType, projectDescription, items, total });
   };
 
   return (
     <PageWrapper>
-        <header className="bg-black/20 backdrop-blur-xl border-b border-white/10 px-6 py-4">
+      <div className="max-w-7xl mx-auto">
+        <motion.header
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8"
+        >
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-white">
+              <h1 className="text-4xl font-light tracking-tight text-gray-900 dark:text-white mb-2">
                 Générateur de Devis
               </h1>
-              <p className="text-sm text-white/70">Créez des devis professionnels en quelques clics</p>
+              <p className="text-gray-600 dark:text-gray-400">Créez des devis professionnels en quelques clics</p>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" data-testid="button-preview">
+              <Button variant="outline" size="sm" className="rounded-xl" data-testid="button-preview">
                 <FileText className="h-4 w-4 mr-2" />
                 Aperçu
               </Button>
-              <Button size="sm" onClick={generateQuote} data-testid="button-generate">
+              <Button size="sm" onClick={generateQuote} className="bg-violet-500 hover:bg-violet-600 text-white rounded-xl" data-testid="button-generate">
                 <Download className="h-4 w-4 mr-2" />
                 Générer PDF
               </Button>
             </div>
           </div>
-        </header>
+        </motion.header>
 
-        <main className="flex-1 p-6 space-y-6">
+        <main className="space-y-6">
           {/* Client Information */}
-          <Card className="bg-black/20 backdrop-blur-xl border border-white/10 text-white hover-elevate">
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl border border-gray-200/50 dark:border-gray-700/50 shadow-xl rounded-2xl">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <User className="h-5 w-5 text-white" />
+              <CardTitle className="flex items-center gap-2 text-gray-900 dark:text-white font-light">
+                <User className="h-5 w-5 text-violet-500" />
                 Informations Client
               </CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="client-name" className="text-white">Nom complet</Label>
+                <Label htmlFor="client-name" className="text-gray-700 dark:text-gray-300">Nom complet</Label>
                 <Input
                   id="client-name"
                   data-testid="input-client-name"
                   value={clientInfo.name}
                   onChange={(e) => setClientInfo(prev => ({ ...prev, name: e.target.value }))}
                   placeholder="Nom du client"
-                  className="bg-black/20 backdrop-blur-md border-white/10 text-white placeholder:text-white/50"
+                  className="rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="client-email" className="text-white">Email</Label>
+                <Label htmlFor="client-email" className="text-gray-700 dark:text-gray-300">Email</Label>
                 <Input
                   id="client-email"
                   type="email"
@@ -139,51 +144,51 @@ export default function QuotesPage() {
                   value={clientInfo.email}
                   onChange={(e) => setClientInfo(prev => ({ ...prev, email: e.target.value }))}
                   placeholder="email@exemple.com"
-                  className="bg-black/20 backdrop-blur-md border-white/10 text-white placeholder:text-white/50"
+                  className="rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="client-phone" className="text-white">Téléphone</Label>
+                <Label htmlFor="client-phone" className="text-gray-700 dark:text-gray-300">Téléphone</Label>
                 <Input
                   id="client-phone"
                   data-testid="input-client-phone"
                   value={clientInfo.phone}
                   onChange={(e) => setClientInfo(prev => ({ ...prev, phone: e.target.value }))}
                   placeholder="06 12 34 56 78"
-                  className="bg-black/20 backdrop-blur-md border-white/10 text-white placeholder:text-white/50"
+                  className="rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="client-address" className="text-white">Adresse</Label>
+                <Label htmlFor="client-address" className="text-gray-700 dark:text-gray-300">Adresse</Label>
                 <Input
                   id="client-address"
                   data-testid="input-client-address"
                   value={clientInfo.address}
                   onChange={(e) => setClientInfo(prev => ({ ...prev, address: e.target.value }))}
                   placeholder="Adresse complète"
-                  className="bg-black/20 backdrop-blur-md border-white/10 text-white placeholder:text-white/50"
+                  className="rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
                 />
               </div>
             </CardContent>
           </Card>
 
           {/* Project Information */}
-          <Card className="bg-black/20 backdrop-blur-xl border border-white/10 text-white hover-elevate">
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl border border-gray-200/50 dark:border-gray-700/50 shadow-xl rounded-2xl">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building className="h-5 w-5 text-white" />
+              <CardTitle className="flex items-center gap-2 text-gray-900 dark:text-white font-light">
+                <Building className="h-5 w-5 text-violet-500" />
                 Détails du Projet
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="project-type" className="text-white">Type de projet</Label>
+                  <Label htmlFor="project-type" className="text-gray-700 dark:text-gray-300">Type de projet</Label>
                   <Select value={projectType} onValueChange={setProjectType}>
-                    <SelectTrigger data-testid="select-project-type" className="bg-black/20 backdrop-blur-md border-white/10 text-white">
+                    <SelectTrigger data-testid="select-project-type" className="rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
                       <SelectValue placeholder="Sélectionner le type" />
                     </SelectTrigger>
-                    <SelectContent className="bg-black/20 backdrop-blur-xl border border-white/10 text-white">
+                    <SelectContent className="rounded-xl">
                       <SelectItem value="piscine">Piscine & Spa</SelectItem>
                       <SelectItem value="paysage">Aménagement Paysager</SelectItem>
                       <SelectItem value="menuiserie">Menuiserie Sur-Mesure</SelectItem>
@@ -193,7 +198,7 @@ export default function QuotesPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="validity" className="text-white">Validité du devis (jours)</Label>
+                  <Label htmlFor="validity" className="text-gray-700 dark:text-gray-300">Validité du devis (jours)</Label>
                   <Input
                     id="validity"
                     type="number"
@@ -201,52 +206,52 @@ export default function QuotesPage() {
                     value={validityDays}
                     onChange={(e) => setValidityDays(e.target.value)}
                     placeholder="30"
-                    className="bg-black/20 backdrop-blur-md border-white/10 text-white placeholder:text-white/50"
+                    className="rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="project-description" className="text-white">Description du projet</Label>
-                  <Textarea
-                    id="project-description"
-                    data-testid="textarea-project-description"
-                    value={projectDescription}
-                    onChange={(e) => setProjectDescription(e.target.value)}
-                    placeholder="Décrivez en détail le projet à réaliser..."
-                    rows={3}
-                    className="bg-black/20 backdrop-blur-md border-white/10 text-white placeholder:text-white/50"
-                  />
+                <Label htmlFor="project-description" className="text-gray-700 dark:text-gray-300">Description du projet</Label>
+                <Textarea
+                  id="project-description"
+                  data-testid="textarea-project-description"
+                  value={projectDescription}
+                  onChange={(e) => setProjectDescription(e.target.value)}
+                  placeholder="Décrivez en détail le projet à réaliser..."
+                  rows={3}
+                  className="rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
+                />
               </div>
             </CardContent>
           </Card>
 
           {/* Quote Items */}
-          <Card className="bg-black/20 backdrop-blur-xl border border-white/10 text-white hover-elevate">
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl border border-gray-200/50 dark:border-gray-700/50 shadow-xl rounded-2xl">
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Calculator className="h-5 w-5 text-green-500" />
+              <CardTitle className="flex items-center gap-2 text-gray-900 dark:text-white font-light">
+                <Calculator className="h-5 w-5 text-violet-500" />
                 Détail du Devis
               </CardTitle>
-              <Button size="sm" onClick={addItem} data-testid="button-add-item">
+              <Button size="sm" onClick={addItem} className="bg-violet-500 hover:bg-violet-600 text-white rounded-xl" data-testid="button-add-item">
                 <Plus className="h-4 w-4 mr-2" />
                 Ajouter ligne
               </Button>
             </CardHeader>
             <CardContent className="space-y-4">
               {items.map((item, index) => (
-                <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 bg-black/20 backdrop-blur-md border border-white/10 rounded-lg">
+                <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 rounded-xl">
                   <div className="md:col-span-5 space-y-2">
-                    <Label className="text-white">Description</Label>
+                    <Label className="text-gray-700 dark:text-gray-300">Description</Label>
                     <Input
                       data-testid={`input-item-description-${index}`}
                       value={item.description}
                       onChange={(e) => updateItem(item.id, 'description', e.target.value)}
                       placeholder="Description de la prestation"
-                      className="bg-black/20 backdrop-blur-md border-white/10 text-white placeholder:text-white/50"
+                      className="rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
                     />
                   </div>
                   <div className="md:col-span-2 space-y-2">
-                    <Label>Quantité</Label>
+                    <Label className="text-gray-700 dark:text-gray-300">Quantité</Label>
                     <Input
                       type="number"
                       data-testid={`input-item-quantity-${index}`}
@@ -254,11 +259,11 @@ export default function QuotesPage() {
                       onChange={(e) => updateItem(item.id, 'quantity', parseFloat(e.target.value) || 0)}
                       min="0"
                       step="0.1"
-                      className="bg-black/20 backdrop-blur-md border-white/10 text-white placeholder:text-white/50"
+                      className="rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
                     />
                   </div>
                   <div className="md:col-span-2 space-y-2">
-                    <Label>Prix unitaire</Label>
+                    <Label className="text-gray-700 dark:text-gray-300">Prix unitaire</Label>
                     <Input
                       type="number"
                       data-testid={`input-item-price-${index}`}
@@ -266,12 +271,12 @@ export default function QuotesPage() {
                       onChange={(e) => updateItem(item.id, 'unitPrice', parseFloat(e.target.value) || 0)}
                       min="0"
                       step="0.01"
-                      className="bg-black/20 backdrop-blur-md border-white/10 text-white placeholder:text-white/50"
+                      className="rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
                     />
                   </div>
                   <div className="md:col-span-2 space-y-2">
-                    <Label>Total</Label>
-                    <div className="h-9 px-3 py-2 bg-black/20 backdrop-blur-md border border-white/10 rounded-md flex items-center text-sm font-medium text-white">
+                    <Label className="text-gray-700 dark:text-gray-300">Total</Label>
+                    <div className="h-10 px-3 py-2 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl flex items-center text-sm font-medium text-gray-900 dark:text-white">
                       {item.total.toFixed(2)} €
                     </div>
                   </div>
@@ -281,6 +286,7 @@ export default function QuotesPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => removeItem(item.id)}
+                        className="rounded-xl"
                         data-testid={`button-remove-item-${index}`}
                       >
                         <Trash2 className="h-4 w-4 text-red-500" />
@@ -293,29 +299,28 @@ export default function QuotesPage() {
               <Separator />
 
               {/* Totals */}
-              <div className="space-y-2 bg-black/20 backdrop-blur-md border border-white/10 p-4 rounded-lg">
+              <div className="space-y-2 bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 p-4 rounded-xl">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-white/70">Sous-total HT</span>
-                  <span className="font-medium text-white">{subtotal.toFixed(2)} €</span>
+                  <span className="text-sm text-gray-600 dark:text-gray-400">Sous-total HT</span>
+                  <span className="font-medium text-gray-900 dark:text-white">{subtotal.toFixed(2)} €</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-white/70">TVA (20%)</span>
-                  <span className="font-medium text-white">{tva.toFixed(2)} €</span>
+                  <span className="text-sm text-gray-600 dark:text-gray-400">TVA (20%)</span>
+                  <span className="font-medium text-gray-900 dark:text-white">{tva.toFixed(2)} €</span>
                 </div>
                 <Separator />
                 <div className="flex justify-between items-center">
-                  <span className="font-semibold text-white">Total TTC</span>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="secondary" className="bg-black/20 backdrop-blur-md border border-white/10 text-white">
-                      <Euro className="h-3 w-3 mr-1" />
-                      {total.toFixed(2)} €
-                    </Badge>
-                  </div>
+                  <span className="font-semibold text-gray-900 dark:text-white">Total TTC</span>
+                  <Badge className="bg-violet-500 text-white px-4 py-2 rounded-xl">
+                    <Euro className="h-3 w-3 mr-1" />
+                    {total.toFixed(2)} €
+                  </Badge>
                 </div>
               </div>
             </CardContent>
           </Card>
         </main>
+      </div>
     </PageWrapper>
   );
 }

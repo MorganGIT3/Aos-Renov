@@ -11,6 +11,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Home from "@/pages/Home";
 import AuthPage from "@/pages/AuthPage";
 import LoginPage from "@/pages/LoginPage";
+import LoadingRedirectPage from "@/pages/LoadingRedirectPage";
 import InvitePage from "@/pages/InvitePage";
 import TeamDashboard from "@/pages/TeamDashboard";
 import Dashboard from "@/pages/Dashboard";
@@ -67,6 +68,8 @@ function Router() {
         return <AuthPage />;
       case "/login":
         return <LoginPage />;
+      case "/loading":
+        return <LoadingRedirectPage />;
       case "/team-dashboard":
         return <TeamDashboard />;
       case "/dashboard":
@@ -94,8 +97,8 @@ function Router() {
     }
   };
 
-  // Pages without sidebar (Home, Auth, Login, Invite) get full page animation
-  const isFullPage = location === "/" || location === "/auth" || location === "/login" || location.startsWith("/invite/");
+  // Pages without sidebar (Home, Auth, Login, Loading, Invite) get full page animation
+  const isFullPage = location === "/" || location === "/auth" || location === "/login" || location === "/loading" || location.startsWith("/invite/");
 
   if (isFullPage) {
     return (
