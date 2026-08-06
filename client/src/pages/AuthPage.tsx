@@ -6,7 +6,7 @@ import { SignInPage } from "@/components/SignInPage"
 export default function AuthPage() {
   const [isSignUp, setIsSignUp] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const { signUp, signIn } = useAuth()
+  const { signUp, signIn, signInAsGuest } = useAuth()
   const [, setLocation] = useLocation()
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -70,6 +70,18 @@ export default function AuthPage() {
           onToggleMode={() => setIsSignUp(!isSignUp)}
           onSignIn={handleSubmit}
         />
+      </div>
+      <div className="fixed bottom-6 left-1/2 z-20 w-[calc(100%-2rem)] max-w-md -translate-x-1/2">
+        <button
+          type="button"
+          onClick={() => {
+            signInAsGuest()
+            setLocation("/dashboard")
+          }}
+          className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/15"
+        >
+          Voir l'app
+        </button>
       </div>
     </div>
   )

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 import { Link, useLocation } from 'wouter';
-import { Menu, X, ChevronLeft, Home, Calculator, Building, Calendar, Workflow, FileText, Wand2, Users, User } from 'lucide-react';
+import { Menu, X, ChevronLeft, Home, Calculator, Building, Calendar, Workflow, FileText, Wand2, Users, User, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function Sidebar() {
@@ -20,6 +20,7 @@ export default function Sidebar() {
     { icon: Wand2, label: 'Visualisation IA', path: '/dashboard/ai-visualization' },
     { icon: Users, label: 'Équipe', path: '/dashboard/team' },
     { icon: User, label: 'Clients', path: '/dashboard/clients' },
+    { icon: Sparkles, label: '++', path: '/dashboard/plus' },
   ];
 
 

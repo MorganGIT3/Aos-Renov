@@ -5,9 +5,11 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJ
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true
+    // On privilegie un mode local stable si Supabase est indisponible
+    // pour eviter les boucles de refresh_token en dev/offline.
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false
   }
 })
 

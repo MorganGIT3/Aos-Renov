@@ -13,9 +13,9 @@ export default function TeamSidebar() {
   const [location] = useLocation();
 
   const menuItems = [
-    { icon: Home, label: 'Vue d\'ensemble', path: '/team-dashboard', active: location === '/team-dashboard' },
-    { icon: Building, label: 'Mes Chantiers', path: '/team-dashboard/projects', active: location === '/team-dashboard/projects' },
-    { icon: Calendar, label: 'Planning', path: '/team-dashboard/planning', active: location === '/team-dashboard/planning' },
+    { icon: Home, label: 'Vue d\'ensemble', path: '/team-members-dash', active: location === '/team-members-dash' },
+    { icon: Building, label: 'Mes Chantiers', path: '/team-members-dash', active: location === '/team-members-dash' },
+    { icon: Calendar, label: 'Planning', path: '/team-members-dash', active: location === '/team-members-dash' },
   ];
 
   return (

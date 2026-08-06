@@ -1,111 +1,127 @@
-import { PageWrapper } from '@/components/PageWrapper';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Users, Plus, User, Mail, Phone, Trash2, Building, Key, Edit2 } from 'lucide-react';
-import { useState, useEffect } from 'react';
-import { fetchTeamMembers, createTeamMember, updateTeamMember, deleteTeamMember, type TeamMember } from '@/lib/supabase';
-import { Copy, Check } from 'lucide-react';
+import { useEffect, useState } from "react";
+import { PageWrapper } from "@/components/PageWrapper";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Users, Plus, User, Mail, Phone, Trash2, Building, Edit2 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { useChantiers } from "@/context/ChantiersContext";
+import { supabase } from "@/lib/supabaseClient";
+import {
+  addCoOwnerByEmail,
+  FEATURE_KEYS,
+  FeaturePermissions,
+  fetchMemberAssignments,
+  fetchMemberPermissions,
+  fetchTeamMembersSecure,
+  TeamMemberSecure,
+  createTeamMemberSecure,
+  deleteTeamMemberSecure,
+  setMemberAssignments,
+  setMemberPermission,
+  updateMemberPin,
+  updateTeamMemberSecure,
+} from "@/lib/teamMemberApi";
 
 export default function TeamPage() {
-  const [members, setMembers] = useState<TeamMember[]>([]);
+  const { user } = useAuth();
+  const { chantiers } = useChantiers();
+  const [members, setMembers] = useState<TeamMemberSecure[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [coOwnerEmail, setCoOwnerEmail] = useState("");
+  const [editingMember, setEditingMember] = useState<TeamMemberSecure | null>(null);
+  const [newPin, setNewPin] = useState("");
+  const [memberPermissions, setMemberPermissions] = useState<FeaturePermissions | null>(null);
+  const [memberAssignments, setMemberAssignmentsState] = useState<string[]>([]);
   const [newMember, setNewMember] = useState({
-    name: '',
-    role: '',
-    email: '',
-    phone: '',
-    login_code: ''
+    name: "",
+    role: "",
+    email: "",
+    phone: "",
+    pin: "",
   });
+
+  const loadMembers = async () => {
+    setLoading(true);
+    const data = await fetchTeamMembersSecure();
+    setMembers(data);
+    setLoading(false);
+  };
 
   useEffect(() => {
     loadMembers();
   }, []);
 
-  const loadMembers = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchTeamMembers();
-      setMembers(data);
-    } catch (error) {
-      console.error('Error loading members:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const [inviteLink, setInviteLink] = useState<string | null>(null);
-  const [showInviteModal, setShowInviteModal] = useState(false);
-
   const handleAddMember = async () => {
-    if (!newMember.name || !newMember.role || !newMember.email || !newMember.login_code) {
-      alert("Veuillez remplir tous les champs, y compris le code de connexion");
+    if (!newMember.name || !newMember.role || !/^\d{4}$/.test(newMember.pin)) {
+      alert("Le membre doit avoir un nom, un rôle et un PIN 4 chiffres.");
       return;
     }
-
-    const result = await createTeamMember({
-      name: newMember.name,
-      role: newMember.role,
-      email: newMember.email,
-      phone: newMember.phone || null,
-      status: 'actif',
-      login_code: newMember.login_code,
-    });
-
-    if (result) {
-      // Créer l'invitation
-      const { createTeamInvitation } = await import('@/lib/supabase');
-      const { inviteLink } = await createTeamInvitation(result.id, result.email);
-
-      if (inviteLink) {
-        setInviteLink(inviteLink);
-        setShowInviteModal(true);
-      }
-
-      await loadMembers();
-      setNewMember({ name: '', role: '', email: '', phone: '', login_code: '' });
-      setIsDialogOpen(false);
-    }
+    await createTeamMemberSecure(newMember);
+    setNewMember({ name: "", role: "", email: "", phone: "", pin: "" });
+    setIsDialogOpen(false);
+    await loadMembers();
   };
 
-  const handleEditMember = (member: TeamMember) => {
+  const handleEditMember = async (member: TeamMemberSecure) => {
     setEditingMember(member);
+    setNewPin("");
+    const [permissions, assignments] = await Promise.all([
+      fetchMemberPermissions(member.id),
+      fetchMemberAssignments(member.id),
+    ]);
+    setMemberPermissions(permissions);
+    setMemberAssignmentsState(assignments);
     setIsEditDialogOpen(true);
   };
 
   const handleUpdateMember = async () => {
     if (!editingMember) return;
-
-    const result = await updateTeamMember(editingMember.id, {
+    await updateTeamMemberSecure(editingMember.id, {
       name: editingMember.name,
       role: editingMember.role,
       email: editingMember.email,
       phone: editingMember.phone,
-      status: editingMember.status,
-      login_code: editingMember.login_code,
+      is_active: editingMember.is_active,
     });
-
-    if (result) {
-      await loadMembers();
-      setEditingMember(null);
-      setIsEditDialogOpen(false);
+    if (newPin) await updateMemberPin(editingMember.id, newPin);
+    await setMemberAssignments(editingMember.id, memberAssignments);
+    if (memberPermissions) {
+      await Promise.all(FEATURE_KEYS.map((feature) => setMemberPermission(editingMember.id, feature, memberPermissions[feature])));
     }
+    setIsEditDialogOpen(false);
+    setEditingMember(null);
+    await loadMembers();
   };
 
   const handleDeleteMember = async (id: string) => {
-    if (confirm('Êtes-vous sûr de vouloir supprimer ce membre ?')) {
-      const success = await deleteTeamMember(id);
-      if (success) {
-        await loadMembers();
-      }
+    if (!deletePassword || !user?.email) {
+      alert("Ré-authentification obligatoire");
+      return;
     }
+    const { error } = await supabase.auth.signInWithPassword({ email: user.email, password: deletePassword });
+    if (error) {
+      alert("Mot de passe incorrect");
+      return;
+    }
+    await deleteTeamMemberSecure(id);
+    setDeletePassword("");
+    await loadMembers();
+  };
+
+  const togglePermission = (feature: keyof FeaturePermissions) => {
+    setMemberPermissions((prev) => (prev ? { ...prev, [feature]: !prev[feature] } : prev));
+  };
+
+  const toggleAssignment = (chantierId: string) => {
+    setMemberAssignmentsState((prev) => prev.includes(chantierId) ? prev.filter((id) => id !== chantierId) : [...prev, chantierId]);
   };
 
   return (
@@ -113,87 +129,41 @@ export default function TeamPage() {
       <header className="bg-black/20 backdrop-blur-xl border-b border-white/10 px-6 py-4 rounded-tl-3xl ml-20">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">
-              Gestion de l'Équipe
-            </h1>
-            <p className="text-sm text-white/70">Gérez les membres de votre équipe et leurs codes de connexion</p>
+            <h1 className="text-2xl font-bold text-white">Gestion de l'Equipe</h1>
+            <p className="text-sm text-white/70">PIN 4 chiffres, permissions, assignation et co-patron</p>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button className="bg-white/20 backdrop-blur-md text-white border border-white/10 hover:bg-white/30">
                 <Plus className="h-4 w-4 mr-2" />
-                Ajouter un Membre
+                Ajouter un membre
               </Button>
             </DialogTrigger>
             <DialogContent className="bg-black/20 backdrop-blur-xl border border-white/10 text-white rounded-2xl">
-              <DialogHeader>
-                <DialogTitle className="text-white">Ajouter un Nouveau Membre</DialogTitle>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name" className="text-white">Nom complet</Label>
-                  <Input
-                    id="name"
-                    value={newMember.name}
-                    onChange={(e) => setNewMember(prev => ({ ...prev, name: e.target.value }))}
-                    className="bg-black/20 border-white/10 text-white"
-                    placeholder="Jean Dupont"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="role" className="text-white">Rôle</Label>
-                  <Select value={newMember.role} onValueChange={(value) => setNewMember(prev => ({ ...prev, role: value }))}>
-                    <SelectTrigger className="w-full bg-black/20 border-white/10 text-white">
-                      <SelectValue placeholder="Sélectionner un rôle" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-black/30 backdrop-blur-lg border-white/10 text-white">
-                      <SelectItem value="Chef de chantier">Chef de chantier</SelectItem>
-                      <SelectItem value="Ouvrier">Ouvrier</SelectItem>
-                      <SelectItem value="Commercial">Commercial</SelectItem>
-                      <SelectItem value="Assistant">Assistant</SelectItem>
-                      <SelectItem value="Autre">Autre</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-white">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={newMember.email}
-                    onChange={(e) => setNewMember(prev => ({ ...prev, email: e.target.value }))}
-                    className="bg-black/20 border-white/10 text-white"
-                    placeholder="jean.dupont@planchais.fr"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phone" className="text-white">Téléphone</Label>
-                  <Input
-                    id="phone"
-                    value={newMember.phone}
-                    onChange={(e) => setNewMember(prev => ({ ...prev, phone: e.target.value }))}
-                    className="bg-black/20 border-white/10 text-white"
-                    placeholder="06 12 34 56 78"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="login_code" className="text-white">Code de connexion *</Label>
-                  <Input
-                    id="login_code"
-                    value={newMember.login_code}
-                    onChange={(e) => setNewMember(prev => ({ ...prev, login_code: e.target.value }))}
-                    className="bg-black/20 border-white/10 text-white font-mono"
-                    placeholder="Entrez le code de connexion"
-                    maxLength={10}
-                    required
-                  />
-                </div>
+              <DialogHeader><DialogTitle>Créer un membre</DialogTitle></DialogHeader>
+              <div className="grid gap-3 py-3">
+                <Label>Nom complet</Label>
+                <Input value={newMember.name} onChange={(e) => setNewMember((p) => ({ ...p, name: e.target.value }))} className="bg-black/20 border-white/10 text-white" />
+                <Label>Rôle</Label>
+                <Select value={newMember.role} onValueChange={(value) => setNewMember((p) => ({ ...p, role: value }))}>
+                  <SelectTrigger className="bg-black/20 border-white/10 text-white"><SelectValue placeholder="Selectionner un role" /></SelectTrigger>
+                  <SelectContent className="bg-black/30 border-white/10 text-white">
+                    <SelectItem value="Chef de chantier">Chef de chantier</SelectItem>
+                    <SelectItem value="Ouvrier">Ouvrier</SelectItem>
+                    <SelectItem value="Commercial">Commercial</SelectItem>
+                    <SelectItem value="Assistant">Assistant</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Label>Email</Label>
+                <Input value={newMember.email} onChange={(e) => setNewMember((p) => ({ ...p, email: e.target.value }))} className="bg-black/20 border-white/10 text-white" />
+                <Label>Téléphone</Label>
+                <Input value={newMember.phone} onChange={(e) => setNewMember((p) => ({ ...p, phone: e.target.value }))} className="bg-black/20 border-white/10 text-white" />
+                <Label>PIN 4 chiffres</Label>
+                <Input value={newMember.pin} onChange={(e) => setNewMember((p) => ({ ...p, pin: e.target.value.replace(/\D/g, "").slice(0, 4) }))} className="bg-black/20 border-white/10 text-white font-mono" maxLength={4} />
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="text-white border-white/20 hover:bg-white/10">
-                  Annuler
-                </Button>
-                <Button onClick={handleAddMember}>Ajouter le Membre</Button>
+                <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="text-white border-white/20">Annuler</Button>
+                <Button onClick={handleAddMember}>Créer</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -201,226 +171,86 @@ export default function TeamPage() {
       </header>
 
       <main className="flex-1 p-6 space-y-6 ml-20">
-        {/* Membres de l'Équipe */}
         <Card className="bg-black/20 backdrop-blur-xl border border-white/10 text-white">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-white/70" />
-              Membres de l'Équipe
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {loading ? (
-              <div className="text-center py-8">
-                <p className="text-white/70">Chargement...</p>
-              </div>
-            ) : members.length === 0 ? (
-              <div className="text-center py-8">
-                <Users className="h-12 w-12 mx-auto mb-4 text-white/50" />
-                <p className="text-white/70">Aucun membre dans l'équipe</p>
-                <p className="text-sm text-white/50 mt-2">Ajoutez votre premier membre pour commencer</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {members.map((member) => (
-                  <div
-                    key={member.id}
-                    className="flex items-center justify-between p-4 bg-black/20 backdrop-blur-md border border-white/10 rounded-lg hover:bg-black/30 transition-colors"
-                  >
-                    <div className="flex items-center gap-4 flex-1">
-                      <div className="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center">
-                        <User className="h-6 w-6 text-white/70" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-white">{member.name}</p>
-                        <p className="text-sm text-white/70">{member.role}</p>
-                        <div className="flex items-center gap-4 mt-1">
-                          <div className="flex items-center gap-1 text-xs text-white/60">
-                            <Mail className="h-3 w-3" />
-                            {member.email}
-                          </div>
-                          {member.phone && (
-                            <div className="flex items-center gap-1 text-xs text-white/60">
-                              <Phone className="h-3 w-3" />
-                              {member.phone}
-                            </div>
-                          )}
-                          <div className="flex items-center gap-1 text-xs text-white/60">
-                            <Key className="h-3 w-3" />
-                            <span className="font-mono">{member.login_code}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge className={member.status === 'actif' ? 'bg-green-500/20 text-green-300' : 'bg-gray-500/20 text-gray-300'}>
-                        {member.status === 'actif' ? 'Actif' : 'Inactif'}
-                      </Badge>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleEditMember(member)}
-                        className="text-white/70 hover:bg-white/10 hover:text-white"
-                      >
-                        <Edit2 className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDeleteMember(member.id)}
-                        className="text-white/70 hover:bg-white/10 hover:text-white"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+          <CardHeader><CardTitle>Ajouter un co-patron</CardTitle></CardHeader>
+          <CardContent className="flex gap-2">
+            <Input value={coOwnerEmail} onChange={(e) => setCoOwnerEmail(e.target.value)} placeholder="email@domaine.com" className="bg-black/20 border-white/10 text-white" />
+            <Button onClick={() => addCoOwnerByEmail(coOwnerEmail)}>Ajouter</Button>
           </CardContent>
         </Card>
 
-        {/* Dialog d'édition */}
-        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-          <DialogContent className="bg-black/20 backdrop-blur-xl border border-white/10 text-white rounded-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-white">Modifier le Membre</DialogTitle>
-            </DialogHeader>
-            {editingMember && (
-              <div className="grid gap-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit-name" className="text-white">Nom complet</Label>
-                  <Input
-                    id="edit-name"
-                    value={editingMember.name}
-                    onChange={(e) => setEditingMember(prev => prev ? { ...prev, name: e.target.value } : null)}
-                    className="bg-black/20 border-white/10 text-white"
-                  />
+        <Card className="bg-black/20 backdrop-blur-xl border border-white/10 text-white">
+          <CardHeader><CardTitle className="flex items-center gap-2"><Users className="h-5 w-5 text-white/70" />Membres</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            {loading ? <p className="text-white/70">Chargement...</p> : null}
+            {!loading && members.length === 0 ? <p className="text-white/70">Aucun membre</p> : null}
+            {members.map((member) => (
+              <div key={member.id} className="flex items-center justify-between p-4 bg-black/20 border border-white/10 rounded-lg">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center"><User className="h-6 w-6 text-white/70" /></div>
+                  <div>
+                    <p className="font-medium text-white">{member.name}</p>
+                    <p className="text-sm text-white/70">{member.role}</p>
+                    <div className="flex gap-3 text-xs text-white/60">
+                      <span className="inline-flex items-center gap-1"><Mail className="h-3 w-3" />{member.email || "N/A"}</span>
+                      <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" />{member.phone || "N/A"}</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-role" className="text-white">Rôle</Label>
-                  <Select 
-                    value={editingMember.role} 
-                    onValueChange={(value) => setEditingMember(prev => prev ? { ...prev, role: value } : null)}
-                  >
-                    <SelectTrigger className="w-full bg-black/20 border-white/10 text-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-black/30 backdrop-blur-lg border-white/10 text-white">
-                      <SelectItem value="Chef de chantier">Chef de chantier</SelectItem>
-                      <SelectItem value="Ouvrier">Ouvrier</SelectItem>
-                      <SelectItem value="Commercial">Commercial</SelectItem>
-                      <SelectItem value="Assistant">Assistant</SelectItem>
-                      <SelectItem value="Autre">Autre</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-email" className="text-white">Email</Label>
-                  <Input
-                    id="edit-email"
-                    type="email"
-                    value={editingMember.email}
-                    onChange={(e) => setEditingMember(prev => prev ? { ...prev, email: e.target.value } : null)}
-                    className="bg-black/20 border-white/10 text-white"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-phone" className="text-white">Téléphone</Label>
-                  <Input
-                    id="edit-phone"
-                    value={editingMember.phone || ''}
-                    onChange={(e) => setEditingMember(prev => prev ? { ...prev, phone: e.target.value } : null)}
-                    className="bg-black/20 border-white/10 text-white"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-login_code" className="text-white">Code de connexion</Label>
-                  <Input
-                    id="edit-login_code"
-                    value={editingMember.login_code}
-                    onChange={(e) => setEditingMember(prev => prev ? { ...prev, login_code: e.target.value } : null)}
-                    className="bg-black/20 border-white/10 text-white font-mono"
-                    maxLength={10}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-status" className="text-white">Statut</Label>
-                  <Select 
-                    value={editingMember.status} 
-                    onValueChange={(value) => setEditingMember(prev => prev ? { ...prev, status: value as 'actif' | 'inactif' } : null)}
-                  >
-                    <SelectTrigger className="w-full bg-black/20 border-white/10 text-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="bg-black/30 backdrop-blur-lg border-white/10 text-white">
-                      <SelectItem value="actif">Actif</SelectItem>
-                      <SelectItem value="inactif">Inactif</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="flex items-center gap-2">
+                  <Badge className={member.is_active ? "bg-green-500/20 text-green-300" : "bg-gray-500/20 text-gray-300"}>{member.is_active ? "Actif" : "Inactif"}</Badge>
+                  <Button variant="ghost" size="sm" onClick={() => handleEditMember(member)} className="text-white/70"><Edit2 className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="sm" onClick={() => handleDeleteMember(member.id)} className="text-white/70"><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
-            )}
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} className="text-white border-white/20 hover:bg-white/10">
-                Annuler
-              </Button>
-              <Button onClick={handleUpdateMember}>Enregistrer</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* Affectation aux Chantiers */}
-        <Card className="bg-black/20 backdrop-blur-xl border border-white/10 text-white">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building className="h-5 w-5 text-white/70" />
-              Affectation aux Chantiers
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-white/70">
-              Affectez les membres de l'équipe aux chantiers depuis la fiche chantier ou depuis le planning.
-              Cette fonctionnalité vous permet de suivre qui travaille sur quel projet.
-            </p>
+            ))}
           </CardContent>
+        </Card>
+
+        <Card className="bg-black/20 backdrop-blur-xl border border-white/10 text-white">
+          <CardHeader><CardTitle className="flex items-center gap-2"><Building className="h-5 w-5 text-white/70" />Suppression membre (ré-auth)</CardTitle></CardHeader>
+          <CardContent><Input type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} placeholder="Mot de passe patron" className="bg-black/20 border-white/10 text-white" /></CardContent>
         </Card>
       </main>
 
-      {/* Modal pour afficher le lien d'invitation */}
-      <Dialog open={showInviteModal} onOpenChange={setShowInviteModal}>
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="bg-black/20 backdrop-blur-xl border border-white/10 text-white rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-white">Lien d'invitation créé</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-white/70 text-sm">
-              Partagez ce lien avec le membre d'équipe pour qu'il puisse se connecter :
-            </p>
-            <div className="flex gap-2">
-              <Input
-                value={inviteLink || ''}
-                readOnly
-                className="bg-black/20 border-white/10 text-white font-mono text-sm"
-              />
-              <Button
-                onClick={() => {
-                  if (inviteLink) {
-                    navigator.clipboard.writeText(inviteLink);
-                    alert('Lien copié dans le presse-papier !');
-                  }
-                }}
-                className="bg-white/20 backdrop-blur-md text-white border border-white/10 hover:bg-white/30"
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
+          <DialogHeader><DialogTitle>Modifier membre</DialogTitle></DialogHeader>
+          {editingMember ? (
+            <div className="grid gap-3 py-3">
+              <Label>Nom complet</Label>
+              <Input value={editingMember.name} onChange={(e) => setEditingMember((p) => (p ? { ...p, name: e.target.value } : p))} className="bg-black/20 border-white/10 text-white" />
+              <Label>Rôle</Label>
+              <Input value={editingMember.role} onChange={(e) => setEditingMember((p) => (p ? { ...p, role: e.target.value } : p))} className="bg-black/20 border-white/10 text-white" />
+              <Label>Email</Label>
+              <Input value={editingMember.email ?? ""} onChange={(e) => setEditingMember((p) => (p ? { ...p, email: e.target.value } : p))} className="bg-black/20 border-white/10 text-white" />
+              <Label>Téléphone</Label>
+              <Input value={editingMember.phone ?? ""} onChange={(e) => setEditingMember((p) => (p ? { ...p, phone: e.target.value } : p))} className="bg-black/20 border-white/10 text-white" />
+              <Label>Nouveau PIN (optionnel)</Label>
+              <Input value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))} className="bg-black/20 border-white/10 text-white font-mono" maxLength={4} />
+              <Label>Assignations chantiers</Label>
+              <div className="grid grid-cols-2 gap-2 max-h-36 overflow-auto">
+                {chantiers.map((chantier) => (
+                  <label key={chantier.id} className="text-sm flex gap-2 items-center">
+                    <input type="checkbox" checked={memberAssignments.includes(chantier.id)} onChange={() => toggleAssignment(chantier.id)} />
+                    {chantier.nom}
+                  </label>
+                ))}
+              </div>
+              <Label>Permissions</Label>
+              <div className="grid grid-cols-2 gap-2 max-h-40 overflow-auto">
+                {FEATURE_KEYS.map((feature) => (
+                  <label key={feature} className="text-sm flex gap-2 items-center">
+                    <input type="checkbox" checked={Boolean(memberPermissions?.[feature])} onChange={() => togglePermission(feature)} />
+                    {feature}
+                  </label>
+                ))}
+              </div>
             </div>
-            <p className="text-xs text-white/50">
-              Le membre devra entrer son code de connexion sur la page d'invitation.
-            </p>
-          </div>
+          ) : null}
           <DialogFooter>
-            <Button onClick={() => setShowInviteModal(false)}>Fermer</Button>
+            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} className="text-white border-white/20">Annuler</Button>
+            <Button onClick={handleUpdateMember}>Enregistrer</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

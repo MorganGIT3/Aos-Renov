@@ -6,7 +6,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { GlobalBackground } from "@/components/GlobalBackground";
 import { ChantiersProvider } from "@/context/ChantiersContext";
 import { AuthProvider } from "@/context/AuthContext";
+import { MemberAuthProvider } from "@/context/MemberAuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { MemberProtectedRoute } from "@/components/MemberProtectedRoute";
+import { FeatureGate } from "@/components/FeatureGate";
 import { AnimatePresence, motion } from "framer-motion";
 import Home from "@/pages/Home";
 import AuthPage from "@/pages/AuthPage";
@@ -14,6 +17,8 @@ import LoginPage from "@/pages/LoginPage";
 import LoadingRedirectPage from "@/pages/LoadingRedirectPage";
 import InvitePage from "@/pages/InvitePage";
 import TeamDashboard from "@/pages/TeamDashboard";
+import TeamMemberLoginPage from "@/pages/TeamMemberLoginPage";
+import TeamMemberDashboard from "@/pages/TeamMemberDashboard";
 import Dashboard from "@/pages/Dashboard";
 import QuotesPage from "@/pages/QuotesPage";
 import AIVisualizationPage from "@/pages/AIVisualizationPage";
@@ -24,6 +29,7 @@ import EstimationPage from "@/pages/EstimationPage";
 import ClientsPage from "@/pages/ClientsPage";
 import CRMPipelinePage from "@/pages/CRMPipelinePage";
 import TeamPage from "@/pages/TeamPage";
+import PlusPage from "@/pages/PlusPage";
 import NotFound from "@/pages/not-found";
 
 const pageVariants = {
@@ -72,33 +78,39 @@ function Router() {
         return <LoadingRedirectPage />;
       case "/team-dashboard":
         return <TeamDashboard />;
+      case "/team-members-login":
+        return <TeamMemberLoginPage />;
+      case "/team-members-dash":
+        return <MemberProtectedRoute><TeamMemberDashboard /></MemberProtectedRoute>;
       case "/dashboard":
-        return <ProtectedRoute><Dashboard /></ProtectedRoute>;
+        return <ProtectedRoute><FeatureGate feature="dashboard"><Dashboard /></FeatureGate></ProtectedRoute>;
       case "/dashboard/estimation":
-        return <ProtectedRoute><EstimationPage /></ProtectedRoute>;
+        return <ProtectedRoute><FeatureGate feature="estimation"><EstimationPage /></FeatureGate></ProtectedRoute>;
       case "/dashboard/quotes":
-        return <ProtectedRoute><QuotesPage /></ProtectedRoute>;
+        return <ProtectedRoute><FeatureGate feature="quotes"><QuotesPage /></FeatureGate></ProtectedRoute>;
       case "/dashboard/ai-visualization":
-        return <ProtectedRoute><AIVisualizationPage /></ProtectedRoute>;
+        return <ProtectedRoute><FeatureGate feature="ai-visualization"><AIVisualizationPage /></FeatureGate></ProtectedRoute>;
       case "/dashboard/prospects":
-        return <ProtectedRoute><ProspectsPage /></ProtectedRoute>;
+        return <ProtectedRoute><FeatureGate feature="prospects"><ProspectsPage /></FeatureGate></ProtectedRoute>;
       case "/dashboard/projects":
-        return <ProtectedRoute><ProjectsPage /></ProtectedRoute>;
+        return <ProtectedRoute><FeatureGate feature="projects"><ProjectsPage /></FeatureGate></ProtectedRoute>;
       case "/dashboard/clients":
-        return <ProtectedRoute><ClientsPage /></ProtectedRoute>;
+        return <ProtectedRoute><FeatureGate feature="clients"><ClientsPage /></FeatureGate></ProtectedRoute>;
       case "/dashboard/planning":
-        return <ProtectedRoute><PlanningPage /></ProtectedRoute>;
+        return <ProtectedRoute><FeatureGate feature="planning"><PlanningPage /></FeatureGate></ProtectedRoute>;
       case "/dashboard/crm":
-        return <ProtectedRoute><CRMPipelinePage /></ProtectedRoute>;
+        return <ProtectedRoute><FeatureGate feature="crm"><CRMPipelinePage /></FeatureGate></ProtectedRoute>;
       case "/dashboard/team":
-        return <ProtectedRoute><TeamPage /></ProtectedRoute>;
+        return <ProtectedRoute><FeatureGate feature="team"><TeamPage /></FeatureGate></ProtectedRoute>;
+      case "/dashboard/plus":
+        return <ProtectedRoute><PlusPage /></ProtectedRoute>;
       default:
         return <NotFound />;
     }
   };
 
   // Pages without sidebar (Home, Auth, Login, Loading, Invite) get full page animation
-  const isFullPage = location === "/" || location === "/auth" || location === "/login" || location === "/loading" || location.startsWith("/invite/");
+  const isFullPage = location === "/" || location === "/auth" || location === "/login" || location === "/loading" || location === "/team-members-login" || location.startsWith("/invite/");
 
   if (isFullPage) {
     return (
@@ -125,13 +137,15 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <ChantiersProvider>
-          <TooltipProvider>
-            <GlobalBackground />
-            <Toaster />
-            <Router />
-          </TooltipProvider>
-        </ChantiersProvider>
+        <MemberAuthProvider>
+          <ChantiersProvider>
+            <TooltipProvider>
+              <GlobalBackground />
+              <Toaster />
+              <Router />
+            </TooltipProvider>
+          </ChantiersProvider>
+        </MemberAuthProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

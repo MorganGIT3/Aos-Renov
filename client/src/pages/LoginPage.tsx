@@ -2,8 +2,8 @@ import { useEffect, useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { useLocation } from "wouter"
-import { Users, Key, Settings } from "lucide-react"
-import { fetchTeamMembers, verifyTeamMemberCode, verifyAdminCode, type TeamMember } from "@/lib/supabase"
+import { Key, Settings } from "lucide-react"
+import { verifyAdminCode } from "@/lib/supabase"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -13,9 +13,6 @@ import { motion } from "framer-motion"
 export default function LoginPage() {
   const { user, loading: authLoading } = useAuth()
   const [code, setCode] = useState("")
-  const [loginMode, setLoginMode] = useState<'admin' | 'team'>('admin')
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
-  const [loadingMembers, setLoadingMembers] = useState(false)
   const [isAdminCodeDialogOpen, setIsAdminCodeDialogOpen] = useState(false)
   const [newAdminCode, setNewAdminCode] = useState("")
   const [, setLocation] = useLocation()
@@ -27,47 +24,15 @@ export default function LoginPage() {
     }
   }, [user, authLoading])
 
-  useEffect(() => {
-    if (loginMode === 'team' && user) {
-      loadTeamMembers()
-    }
-  }, [loginMode, user])
-
-  const loadTeamMembers = async () => {
-    setLoadingMembers(true)
-    try {
-      const members = await fetchTeamMembers()
-      setTeamMembers(members)
-    } catch (error) {
-      console.error('Error loading team members:', error)
-    } finally {
-      setLoadingMembers(false)
-    }
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
-    if (loginMode === 'team') {
-      // Vérifier le code avec Supabase
-      const member = await verifyTeamMemberCode(code.trim())
-      if (member) {
-        // Stocker les infos du membre dans le localStorage
-        localStorage.setItem('teamMember', JSON.stringify(member))
-        localStorage.setItem('userType', 'team')
-        setLocation("/team-dashboard")
-      } else {
-        alert("Code invalide ou membre inactif")
-      }
+
+    const isValid = await verifyAdminCode(code.trim())
+    if (isValid) {
+      localStorage.setItem('userType', 'admin')
+      setLocation("/loading")
     } else {
-      // Mode admin - vérifier le code avec Supabase
-      const isValid = await verifyAdminCode(code.trim())
-      if (isValid) {
-        localStorage.setItem('userType', 'admin')
-        setLocation("/loading")
-      } else {
-        alert("Code admin invalide")
-      }
+      alert("Code admin invalide")
     }
   }
 
@@ -108,7 +73,7 @@ export default function LoginPage() {
               <h1 className="text-3xl font-light tracking-tight text-white flex-1 text-center absolute left-0 right-0">
                 Connexion
               </h1>
-              {loginMode === 'admin' && (
+              {(
                 <Dialog open={isAdminCodeDialogOpen} onOpenChange={setIsAdminCodeDialogOpen}>
                   <DialogTrigger asChild>
                     <Button
@@ -154,93 +119,9 @@ export default function LoginPage() {
               )}
             </div>
             <p className="text-white/80 text-sm text-center">
-              {loginMode === 'admin' 
-                ? "Entrer votre code de connection à votre application"
-                : "Sélectionnez un membre d'équipe ou entrez votre code"}
+              {"Entrer votre code de connection à votre application"}
             </p>
           </div>
-
-          {/* Toggle Admin/Team */}
-          <div className="flex gap-2 mb-6">
-            <Button
-              type="button"
-              variant={loginMode === 'admin' ? 'default' : 'outline'}
-              onClick={() => setLoginMode('admin')}
-              className={`flex-1 ${loginMode === 'admin' 
-                ? 'bg-violet-500 text-white' 
-                : 'bg-transparent border-white/20 text-white hover:bg-white/10'}`}
-            >
-              Admin
-            </Button>
-            <Button
-              type="button"
-              variant={loginMode === 'team' ? 'default' : 'outline'}
-              onClick={() => setLoginMode('team')}
-              className={`flex-1 ${loginMode === 'team' 
-                ? 'bg-violet-500 text-white' 
-                : 'bg-transparent border-white/20 text-white hover:bg-white/10'}`}
-            >
-              <Users className="h-4 w-4 mr-2" />
-              Équipe
-            </Button>
-          </div>
-
-          {loginMode === 'team' ? (
-            <div className="space-y-4">
-              {/* Liste des membres */}
-              {loadingMembers ? (
-                <div className="text-center py-8 text-white/70">Chargement...</div>
-              ) : teamMembers.length > 0 ? (
-                <div className="space-y-2 max-h-64 overflow-y-auto">
-                  {teamMembers.map((member) => (
-                    <Card
-                      key={member.id}
-                      className="bg-black/20 backdrop-blur-sm border-white/10 cursor-pointer hover:bg-white/10 transition-colors"
-                      onClick={() => setCode(member.login_code)}
-                    >
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium text-white">{member.name}</p>
-                            <p className="text-sm text-white/70">{member.role}</p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Key className="h-4 w-4 text-white/70" />
-                            <span className="font-mono text-sm text-white">{member.login_code}</span>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8 text-white/70">
-                  Aucun membre d'équipe disponible
-                </div>
-              )}
-
-              {/* Input pour code manuel */}
-              <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-                <div>
-                  <Input
-                    type="text"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="Ou entrez votre code"
-                    className="w-full bg-black/20 border-white/20 text-white placeholder:text-white/50 focus:border-violet-400 focus:ring-violet-400/20 h-12 text-center text-lg tracking-widest font-mono"
-                    maxLength={10}
-                  />
-                </div>
-
-                <Button
-                  type="submit"
-                  className="w-full bg-violet-500 hover:bg-violet-600 text-white transition-colors h-12 text-base font-medium rounded-2xl"
-                >
-                  Se connecter
-                </Button>
-              </form>
-            </div>
-          ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <Input
@@ -259,8 +140,29 @@ export default function LoginPage() {
               >
                 Se connecter
               </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setLocation("/team-members-login")}
+                className="w-full border-white/20 text-white hover:bg-white/10"
+              >
+                Connexion membre d'équipe
+              </Button>
+
+              <div className="flex items-center gap-3 pt-2">
+                <div className="h-px flex-1 bg-white/15" />
+                <span className="text-xs uppercase tracking-wider text-white/40">ou</span>
+                <div className="h-px flex-1 bg-white/15" />
+              </div>
+
+              <Button
+                type="button"
+                onClick={() => setLocation("/dashboard")}
+                className="w-full bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors h-12 text-base font-medium rounded-2xl"
+              >
+                Voir l'app
+              </Button>
             </form>
-          )}
         </motion.div>
       </div>
     </div>

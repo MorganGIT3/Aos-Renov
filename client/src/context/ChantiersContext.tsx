@@ -1,4 +1,12 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import {
+  AppChantier,
+  AppClient,
+  createChantier,
+  createClient as createClientInDb,
+  fetchClientsAndChantiers,
+  updateChantierById,
+} from "@/lib/chantiersApi";
 
 export interface Client {
   id: string;
@@ -29,22 +37,42 @@ interface ChantiersContextType {
 const ChantiersContext = createContext<ChantiersContextType | undefined>(undefined);
 
 export function ChantiersProvider({ children }: { children: ReactNode }) {
-  const [clients, setClients] = useState<Client[]>([
-    { id: '1', name: 'Jean Dupont', email: 'jean.dupont@email.com', phone: '06 12 34 56 78' },
-    { id: '2', name: 'Marie Martin', email: 'marie.martin@email.com', phone: '06 98 76 54 32' }
-  ]);
+  const [clients, setClients] = useState<Client[]>([]);
   const [chantiers, setChantiers] = useState<Chantier[]>([]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      const { clients: loadedClients, chantiers: loadedChantiers } = await fetchClientsAndChantiers();
+      setClients(loadedClients as AppClient[]);
+      setChantiers(loadedChantiers as AppChantier[]);
+    };
+    loadData();
+  }, []);
 
   const addClient = (client: Client) => {
     setClients(prev => [...prev, client]);
+    void createClientInDb({
+      name: client.name,
+      email: client.email,
+      phone: client.phone,
+    });
   };
 
   const addChantier = (chantier: Chantier) => {
     setChantiers(prev => [...prev, chantier]);
+    void createChantier({
+      nom: chantier.nom,
+      clientId: chantier.clientId,
+      dateDebut: chantier.dateDebut,
+      duree: chantier.duree,
+      images: chantier.images,
+      statut: chantier.statut,
+    });
   };
 
   const updateChantier = (id: string, updates: Partial<Chantier>) => {
     setChantiers(prev => prev.map(c => c.id === id ? { ...c, ...updates } : c));
+    void updateChantierById(id, updates);
   };
 
   return (
